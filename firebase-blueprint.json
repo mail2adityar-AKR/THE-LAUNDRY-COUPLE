@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "Review": {
+      "title": "Customer Review",
+      "description": "Public customer review submitted directly on THE LAUNDRY COUPLE website. Contains no private PII such as email, phone number, or address.",
+      "type": "object",
+      "properties": {
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Public display name shown with the review."
+        },
+        "serviceUsed": {
+          "type": "string",
+          "maxLength": 60,
+          "enum": [
+            "Wash & Fold",
+            "Dry Cleaning",
+            "Steam Ironing",
+            "Household Laundry",
+            "Wash & Iron",
+            "Premium Garment Care",
+            "Stain Treatment",
+            "Laundry Pickup & Delivery",
+            "General Service"
+          ],
+          "description": "Service reviewed by the customer."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating between 1 and 5."
+        },
+        "review": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 800,
+          "description": "Written customer feedback."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published"],
+          "description": "Publication state of the review."
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the verified reviewer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the review was submitted."
+        }
+      },
+      "required": [
+        "customerName",
+        "serviceUsed",
+        "rating",
+        "review",
+        "status",
+        "authorUid",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/reviews/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/Review"
+      },
+      "description": "Collection of verified customer reviews displayed publicly on the website."
+    }
+  }
+}

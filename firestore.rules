@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() > 0
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'mail2adityar@gmail.com';
+    }
+
+    function isAllowedService(serviceName) {
+      return serviceName in [
+        'Wash & Fold',
+        'Dry Cleaning',
+        'Steam Ironing',
+        'Household Laundry',
+        'Wash & Iron',
+        'Premium Garment Care',
+        'Stain Treatment',
+        'Laundry Pickup & Delivery',
+        'General Service'
+      ];
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'customerName',
+          'serviceUsed',
+          'rating',
+          'review',
+          'status',
+          'authorUid',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'customerName',
+          'serviceUsed',
+          'rating',
+          'review',
+          'status',
+          'authorUid',
+          'createdAt'
+        ])
+        && data.customerName is string
+        && data.customerName.size() >= 2
+        && data.customerName.size() <= 80
+        && data.serviceUsed is string
+        && data.serviceUsed.size() <= 60
+        && isAllowedService(data.serviceUsed)
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.review is string
+        && data.review.size() >= 5
+        && data.review.size() <= 800
+        && data.status is string
+        && data.status == 'published'
+        && data.authorUid is string
+        && isValidId(data.authorUid)
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    match /reviews/{reviewId} {
+      // Public visitors can read only published reviews (contains zero PII)
+      allow get: if isValidId(reviewId) && existing().status == 'published';
+      allow list: if existing().status == 'published';
+
+      // Only verified signed-in users can submit a valid review under their own UID
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming());
+
+      // Reviews are immutable once published (delete and repost to revise)
+      allow update: if false;
+
+      // Only the review author or the verified business owner can delete a review
+      allow delete: if isVerifiedUser()
+        && isValidId(reviewId)
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "THE LAUNDRY COUPLE",
+  "description": "Discover professional laundry, dry cleaning, washing, ironing and garment care services with THE LAUNDRY COUPLE. Contact us today for fresh and clean clothes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
